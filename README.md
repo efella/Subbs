@@ -12,7 +12,8 @@ Subbs supports **both `.mp4`/`.m4v` and `.mkv`** losslessly (`-c copy`) by defau
 - **Subtitle Mode per track:** Choose **CC Menu / Soft (Lossless)** or **Burn-In / Hardcode (Re-encode)** with a live-preview style editor (font, size, bold/italic, color, outline/shadow or opaque box, position, margin, and presets).
 - **Automatic UTF-8 subtitle normalization** with `chardetng` (including Turkish `Windows-1254` safeguards).
 - **Multi-file Track Importer**, **Companion Subtitle Auto-Detection**, and **TV Season Batch Auto-Embedder** (`S01E01` / `1x01`, nested `subs/` / `Subtitles/`).
-- **Metadata, Cover Artwork & Chapters:** JPEG/PNG artwork embedding, optional TMDB lookup (bring your own free API key in Preferences), OGM `.txt` & Matroska `.xml` chapter import/export.
+- **Metadata, Cover Artwork & Chapters:** JPEG/PNG artwork embedding, free **iTunes Store lookup (no API key)** + optional TMDB lookup, OGM `.txt` & Matroska `.xml` chapter import/export.
+- **Raw elementary streams:** Direct import for raw video (`.h264`, `.264`, `.h265`, `.hevc`), audio (`.aac`, `.ac3`, `.eac3`, `.mp3`, `.flac`, `.opus`, `.dts`), and subtitle files.
 - **Safe Atomic Saving & Batch Queue (`Ctrl+J` / `⌘J`):** Live `ffmpeg -progress pipe:1` telemetry, working Cancel, temp-file cleanup, and backup-and-swap replace.
 
 ## Installation

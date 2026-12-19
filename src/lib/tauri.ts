@@ -87,6 +87,12 @@ export const tmdbSearch = (
 ): Promise<TmdbResult[]> =>
   invoke("tmdb_search", { query, mediaType });
 
+export const itunesSearch = (
+  query: string,
+  mediaType: "movie" | "tv"
+): Promise<TmdbResult[]> =>
+  invoke("itunes_search", { query, mediaType });
+
 export const tmdbDownloadPoster = (posterUrl: string): Promise<string> =>
   invoke("tmdb_download_poster", { posterUrl });
 
@@ -163,6 +169,10 @@ export async function openAddTracksDialog(): Promise<string[]> {
           "m4v",
           "mov",
           "webm",
+          "h264",
+          "264",
+          "h265",
+          "hevc",
           "srt",
           "ass",
           "ssa",

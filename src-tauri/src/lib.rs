@@ -77,6 +77,7 @@ pub fn run() {
             commands::import_chapters_file,
             commands::export_chapters_file,
             commands::tmdb_search,
+            commands::itunes_search,
             commands::tmdb_download_poster,
             commands::get_preferences,
             commands::save_preferences,

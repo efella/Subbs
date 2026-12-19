@@ -16,7 +16,7 @@ use crate::muxer_core::probe::probe_media as core_probe_media;
 use crate::muxer_core::queue::{QueueEvent, QueueJobState, QueueManager};
 use crate::muxer_core::runner::{run_mux_job, RunnerError};
 use crate::preferences::{load_preferences, save_preferences as persist_preferences, Preferences};
-use crate::tmdb::{download_tmdb_poster, search_tmdb, TmdbResult};
+use crate::tmdb::{download_tmdb_poster, search_itunes, search_tmdb, TmdbResult};
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -523,6 +523,11 @@ pub async fn tmdb_search(query: String, media_type: String) -> Result<Vec<TmdbRe
     let prefs = load_preferences();
     let key = prefs.tmdb_api_key.unwrap_or_default();
     search_tmdb(&key, &query, &media_type).await
+}
+
+#[tauri::command]
+pub async fn itunes_search(query: String, media_type: String) -> Result<Vec<TmdbResult>, String> {
+    search_itunes(&query, &media_type).await
 }
 
 #[tauri::command]

@@ -15,9 +15,11 @@ import {
   baseName,
   inferAudioCodec,
   inferSubtitleCodec,
+  inferVideoCodec,
   isContainerPath,
   isImagePath,
   isRawAudioPath,
+  isRawVideoPath,
   isSubtitlePath,
   makeTrackId,
 } from "./lib/format";
@@ -278,6 +280,54 @@ export default function App() {
           );
           if (probedCodec) track.codecName = probedCodec;
           quickTracks.push(track);
+          continue;
+        }
+
+        if (isRawVideoPath(path)) {
+          let codec = inferVideoCodec(path);
+          let streamIdx = 0;
+          let width: number | null = null;
+          let height: number | null = null;
+          let fps: string | null = null;
+          let bitRate: number | null = null;
+
+          try {
+            const info = await probeMedia(path);
+            const vid = info.streams.find((s) => s.trackType === "video");
+            if (vid) {
+              codec = vid.codecName;
+              streamIdx = vid.index;
+              width = vid.width ?? null;
+              height = vid.height ?? null;
+              fps = vid.fps ?? null;
+              bitRate = vid.bitRate ?? null;
+            }
+          } catch {
+            // keep inferred codec and index 0
+          }
+
+          quickTracks.push({
+            id: makeTrackId("vid"),
+            enabled: true,
+            isOriginal: false,
+            sourcePath: path,
+            sourceStreamIndex: streamIdx,
+            trackType: "video",
+            codecName: codec,
+            title: null,
+            language: "und",
+            isDefault: false,
+            isForced: false,
+            isHearingImpaired: false,
+            delayMs: 0,
+            audioAction: null,
+            subtitleMode: null,
+            burnInStyle: null,
+            width,
+            height,
+            fps,
+            bitRate,
+          });
           continue;
         }
 

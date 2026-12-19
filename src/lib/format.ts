@@ -1,6 +1,7 @@
 import type { ContainerFormat } from "../types/ipc";
 
 const CONTAINER_EXTS = new Set(["mp4", "m4v", "mkv", "mov", "webm"]);
+const RAW_VIDEO_EXTS = new Set(["h264", "264", "h265", "hevc"]);
 const RAW_AUDIO_EXTS = new Set([
   "aac",
   "ac3",
@@ -46,6 +47,15 @@ export function pathSeparator(path: string): string {
 
 export function isContainerPath(path: string): boolean {
   return CONTAINER_EXTS.has(getExtension(path));
+}
+
+export function isRawVideoPath(path: string): boolean {
+  return RAW_VIDEO_EXTS.has(getExtension(path));
+}
+
+export function inferVideoCodec(path: string): string {
+  const ext = getExtension(path);
+  return ext === "h265" || ext === "hevc" ? "hevc" : "h264";
 }
 
 export function isRawAudioPath(path: string): boolean {

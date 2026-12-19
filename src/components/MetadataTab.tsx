@@ -9,6 +9,7 @@ import {
 import { useEffect, useState } from "react";
 import { baseName, getExtension } from "../lib/format";
 import {
+  itunesSearch,
   openImageDialog,
   readImageDataUrl,
   tmdbDownloadPoster,
@@ -39,6 +40,9 @@ export function MetadataTab({
 }: MetadataTabProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [provider, setProvider] = useState<"itunes" | "tmdb">(
+    hasTmdbKey ? "tmdb" : "itunes"
+  );
   const [mediaType, setMediaType] = useState<"movie" | "tv">("movie");
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
@@ -80,14 +84,21 @@ export function MetadataTab({
     if (path) onSetArtworkPath(path);
   };
 
-  const handleTmdbSearch = async () => {
+  const handleLookupSearch = async () => {
     const q = (query || metadata.title || metadata.show || "").trim();
     if (!q) return;
     setSearching(true);
     try {
-      const items = await tmdbSearch(q, mediaType);
+      const items =
+        provider === "itunes"
+          ? await itunesSearch(q, mediaType)
+          : await tmdbSearch(q, mediaType);
       setResults(items);
-      if (items.length === 0) onNotify("No TMDB matches found.");
+      if (items.length === 0) {
+        onNotify(
+          `No ${provider === "itunes" ? "iTunes Store" : "TMDB"} matches found.`
+        );
+      }
     } catch (err) {
       onNotify(String(err));
     } finally {
@@ -154,16 +165,66 @@ export function MetadataTab({
                 className="h-6 px-2.5 flex items-center gap-1.5 rounded-[3px] text-[11px] font-medium bg-[#262626] hover:bg-[#2E2E2E] text-[#E59A38] border border-[#383838] cursor-pointer"
               >
                 <Search className="w-3 h-3" />
-                TMDB Lookup
+                Online Lookup
               </button>
             </div>
 
             {searchOpen && (
               <div className="bg-[#181818] border border-[#383838] rounded-[3px] p-2.5 flex flex-col gap-2">
-                {!hasTmdbKey ? (
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#A3A3A3]">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <select
+                    value={provider}
+                    onChange={(e) => {
+                      setProvider(e.target.value as "itunes" | "tmdb");
+                      setResults([]);
+                    }}
+                    className="h-7 px-2 rounded-[3px] bg-[#262626] border border-[#383838] text-[11px] text-[#E59A38] font-medium outline-none"
+                  >
+                    <option value="itunes">iTunes Store (Free)</option>
+                    <option value="tmdb">TMDB (API Key)</option>
+                  </select>
+                  <select
+                    value={mediaType}
+                    onChange={(e) =>
+                      setMediaType(e.target.value as "movie" | "tv")
+                    }
+                    className="h-7 px-2 rounded-[3px] bg-[#262626] border border-[#383838] text-[11px] text-[#E6E6E6] outline-none"
+                  >
+                    <option value="movie">Movie</option>
+                    <option value="tv">TV Show</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleLookupSearch();
+                    }}
+                    placeholder={
+                      provider === "itunes"
+                        ? "Search iTunes Store (no key needed)..."
+                        : "Search TMDB title..."
+                    }
+                    className={`${inputCls} flex-1 min-w-[160px]`}
+                  />
+                  <button
+                    type="button"
+                    disabled={searching || (provider === "tmdb" && !hasTmdbKey)}
+                    onClick={handleLookupSearch}
+                    className="h-7 px-3 rounded-[3px] text-[11px] font-medium bg-[#E59A38] hover:bg-[#EEAB51] text-[#181818] disabled:opacity-40 shrink-0 cursor-pointer"
+                  >
+                    {searching ? "Searching..." : "Search"}
+                  </button>
+                </div>
+
+                {provider === "tmdb" && !hasTmdbKey && (
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#A3A3A3] pt-0.5">
                     <span>
-                      Add your free TMDB API key in Preferences to search titles and posters.
+                      Add your free TMDB API key in Preferences, or switch to{" "}
+                      <strong className="text-[#E6E6E6]">
+                        iTunes Store (Free)
+                      </strong>
+                      .
                     </span>
                     <button
                       type="button"
@@ -174,40 +235,9 @@ export function MetadataTab({
                       Preferences
                     </button>
                   </div>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-1.5">
-                      <select
-                        value={mediaType}
-                        onChange={(e) =>
-                          setMediaType(e.target.value as "movie" | "tv")
-                        }
-                        className="h-7 px-2 rounded-[3px] bg-[#262626] border border-[#383838] text-[11px] text-[#E6E6E6] outline-none"
-                      >
-                        <option value="movie">Movie</option>
-                        <option value="tv">TV Show</option>
-                      </select>
-                      <input
-                        type="text"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleTmdbSearch();
-                        }}
-                        placeholder="Search TMDB title..."
-                        className={inputCls}
-                      />
-                      <button
-                        type="button"
-                        disabled={searching}
-                        onClick={handleTmdbSearch}
-                        className="h-7 px-3 rounded-[3px] text-[11px] font-medium bg-[#E59A38] hover:bg-[#EEAB51] text-[#181818] disabled:opacity-40 shrink-0 cursor-pointer"
-                      >
-                        {searching ? "Searching..." : "Search"}
-                      </button>
-                    </div>
+                )}
 
-                    {results.length > 0 && (
+                {results.length > 0 && (
                       <div className="max-h-56 overflow-auto divide-y divide-[#383838]/70 border border-[#383838] rounded-[3px] bg-[#1E1E1E]">
                         {results.map((item) => (
                           <div
@@ -273,8 +303,6 @@ export function MetadataTab({
                           </div>
                         ))}
                       </div>
-                    )}
-                  </>
                 )}
               </div>
             )}

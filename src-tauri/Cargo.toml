@@ -1,6 +1,6 @@
 [package]
 name = "subbs"
-version = "0.1.0"
+version = "0.2.0"
 description = "Fast, lightweight, lossless video track muxer powered by ffmpeg and ffprobe"
 authors = ["Subbs Contributors"]
 edition = "2021"
