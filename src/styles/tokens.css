@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  --bg-app: #181818;
+  --bg-panel: #1e1e1e;
+  --bg-input: #262626;
+  --bg-hover: #2e2e2e;
+  --border-hairline: #383838;
+
+  --text-primary: #e6e6e6;
+  --text-secondary: #a3a3a3;
+  --text-muted: #737373;
+
+  --accent: #e59a38;
+  --accent-hover: #eeab51;
+  --badge-copy: #3fb950;
+  --badge-convert: #e59a38;
+  --badge-error: #f85149;
+
+  --radius-sm: 3px;
+  --radius-md: 4px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+}
+
+.font-mono-tabular {
+  font-family: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
