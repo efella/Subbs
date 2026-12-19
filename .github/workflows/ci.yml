@@ -40,7 +40,14 @@ jobs:
 
       - name: Install FFmpeg (macOS)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg
+        run: |
+          if brew install ffmpeg-full; then
+            for p in /opt/homebrew/opt/ffmpeg-full/bin /usr/local/opt/ffmpeg-full/bin; do
+              [ -d "$p" ] && echo "$p" >> "$GITHUB_PATH"
+            done
+          else
+            brew install ffmpeg
+          fi
 
       - name: Install frontend dependencies
         run: npm ci

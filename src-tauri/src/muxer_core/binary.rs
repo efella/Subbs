@@ -63,10 +63,19 @@ fn build_candidate_paths(
         candidates.push((dir.join(&filename), "sidecar"));
     }
 
-    // 3 & 4. macOS Finder doesn't inherit shell PATH — check Homebrew locations explicitly.
+    // 3–6. macOS Finder doesn't inherit shell PATH — prefer Homebrew ffmpeg-full (includes libass for Burn-In),
+    // then standard Homebrew paths.
     #[cfg(target_os = "macos")]
     {
+        candidates.push((
+            PathBuf::from("/opt/homebrew/opt/ffmpeg-full/bin").join(&filename),
+            "homebrew-full-arm64",
+        ));
         candidates.push((PathBuf::from("/opt/homebrew/bin").join(&filename), "homebrew-arm64"));
+        candidates.push((
+            PathBuf::from("/usr/local/opt/ffmpeg-full/bin").join(&filename),
+            "homebrew-full-x64",
+        ));
         candidates.push((PathBuf::from("/usr/local/bin").join(&filename), "homebrew-x64"));
     }
 
@@ -167,8 +176,16 @@ mod tests {
 
         #[cfg(target_os = "macos")]
         {
-            assert_eq!(cands[3].0, PathBuf::from("/opt/homebrew/bin/ffmpeg"));
-            assert_eq!(cands[4].0, PathBuf::from("/usr/local/bin/ffmpeg"));
+            assert_eq!(
+                cands[3].0,
+                PathBuf::from("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
+            );
+            assert_eq!(cands[4].0, PathBuf::from("/opt/homebrew/bin/ffmpeg"));
+            assert_eq!(
+                cands[5].0,
+                PathBuf::from("/usr/local/opt/ffmpeg-full/bin/ffmpeg")
+            );
+            assert_eq!(cands[6].0, PathBuf::from("/usr/local/bin/ffmpeg"));
         }
     }
 }

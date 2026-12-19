@@ -404,6 +404,19 @@ async fn burn_in_subtitle_paints_turkish_text_onto_video_frames() {
         return;
     };
 
+    // Skip gracefully if the runner's ffmpeg build lacks libass (`subtitles` filter).
+    let mut flt_cmd = Command::new(&bins.ffmpeg);
+    flt_cmd.args(["-hide_banner", "-filters"]);
+    configure_no_window_std(&mut flt_cmd);
+    let flt_out = flt_cmd.output().expect("failed to query ffmpeg filters");
+    let flt_text = String::from_utf8_lossy(&flt_out.stdout);
+    if !flt_text.contains(" subtitles ") {
+        eprintln!(
+            "SKIPPING burn-in integration test: ffmpeg build lacks 'subtitles' (libass) filter (on macOS install ffmpeg-full)"
+        );
+        return;
+    }
+
     let dir = tempdir().unwrap();
     let input_mp4 = dir.path().join("black source [test].mp4");
     let tur_srt = dir.path().join("burn test.tur.srt");

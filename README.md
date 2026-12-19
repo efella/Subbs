@@ -26,9 +26,13 @@ Subbs is MIT-licensed and does **not** bundle GPL `ffmpeg` binaries. Install the
   ```
 - **macOS (Homebrew):**
   ```bash
+  # Lossless remuxing (CC Menu / soft subtitles):
   brew install ffmpeg
+
+  # With libass for Burn-In (Hardcode) subtitles:
+  brew install ffmpeg-full
   ```
-  *(Subbs automatically checks `/opt/homebrew/bin` and `/usr/local/bin` on macOS even when launched from Finder. You can also set custom paths in Preferences.)*
+  *(Subbs automatically checks Homebrew `ffmpeg-full`, `/opt/homebrew/bin`, and `/usr/local/bin` on macOS even when launched from Finder. You can also set custom paths in Preferences.)*
 
 ### 2. Download Subbs
 Grab the latest installer from [GitHub Releases](https://github.com/efella/Subbs/releases):

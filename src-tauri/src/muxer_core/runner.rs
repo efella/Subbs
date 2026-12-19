@@ -424,7 +424,7 @@ where
     }
 
     if !status.success() {
-        let tail = stderr_lines
+        let mut tail = stderr_lines
             .iter()
             .rev()
             .take(8)
@@ -434,6 +434,11 @@ where
             .rev()
             .collect::<Vec<_>>()
             .join("\n");
+        if tail.contains("No such filter: 'subtitles'") {
+            tail = format!(
+                "Your ffmpeg build does not include the 'subtitles' (libass) filter required for Burn-In. On macOS, run: brew install ffmpeg-full — or switch the subtitle to CC Menu / Soft.\n{tail}"
+            );
+        }
         return Err(RunnerError::FfmpegFailed {
             code: status.code(),
             stderr_tail: tail,
