@@ -17,28 +17,36 @@ Subbs supports **both `.mp4`/`.m4v` and `.mkv`** losslessly (`-c copy`) by defau
 
 ## Installation
 
-### 1. Prerequisite: Install `ffmpeg` and `ffprobe`
-Subbs is MIT-licensed and does **not** bundle GPL `ffmpeg` binaries. Install them once:
+Download the latest release from [GitHub Releases](https://github.com/efella/Subbs/releases). Every release ships **two editions**:
 
-- **Windows (PowerShell):**
-  ```powershell
-  winget install Gyan.FFmpeg
-  ```
-- **macOS (Homebrew):**
-  ```bash
-  # Lossless remuxing (CC Menu / soft subtitles):
-  brew install ffmpeg
+### Option A — Full (FFmpeg Included, Zero Setup)
+Includes standalone `ffmpeg` and `ffprobe` (with `libx264` and `libass` for Burn-In) inside `bin/` so everything works immediately with no terminal setup. Redistributed under **GPL-3.0** — see [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
-  # With libass for Burn-In (Hardcode) subtitles:
-  brew install ffmpeg-full
-  ```
-  *(Subbs automatically checks Homebrew `ffmpeg-full`, `/opt/homebrew/bin`, and `/usr/local/bin` on macOS even when launched from Finder. You can also set custom paths in Preferences.)*
+- **Windows x64:** `Subbs_<version>_x64_ffmpeg-included.zip` *(extract and run `Subbs.exe`)*
+- **macOS Apple Silicon (M1–M4):** `Subbs_<version>_aarch64_ffmpeg-included.dmg`
+- **macOS Intel (x64):** `Subbs_<version>_x64_ffmpeg-included.dmg`
 
-### 2. Download Subbs
-Grab the latest installer from [GitHub Releases](https://github.com/efella/Subbs/releases):
-- **Windows x64:** `Subbs_<version>_x64-setup.exe` (NSIS) or `.msi`
-- **macOS Apple Silicon (M1–M4):** `Subbs_<version>_aarch64.dmg`
-- **macOS Intel (x64):** `Subbs_<version>_x64.dmg`
+### Option B — Lite (Tiny ~3–5 MB, MIT)
+Uses your system `ffmpeg` and `ffprobe` (no GPL binaries bundled):
+
+- **Install `ffmpeg` once:**
+  - **Windows (PowerShell):**
+    ```powershell
+    winget install Gyan.FFmpeg
+    ```
+  - **macOS (Homebrew):**
+    ```bash
+    # Lossless remuxing (CC Menu / soft subtitles):
+    brew install ffmpeg
+
+    # With libass for Burn-In (Hardcode) subtitles:
+    brew install ffmpeg-full
+    ```
+    *(Subbs automatically checks Homebrew `ffmpeg-full`, `/opt/homebrew/bin`, and `/usr/local/bin` on macOS even when launched from Finder. You can also set custom paths in Preferences.)*
+- **Download Lite installer:**
+  - **Windows x64:** `Subbs_<version>_x64-setup.exe` (NSIS) or `.msi`
+  - **macOS Apple Silicon (M1–M4):** `Subbs_<version>_aarch64.dmg`
+  - **macOS Intel (x64):** `Subbs_<version>_x64.dmg`
 
 ### First-Time Open (Unsigned Builds)
 - **Windows SmartScreen:** If Windows warns *"Windows protected your PC"*, click **More info → Run anyway**.

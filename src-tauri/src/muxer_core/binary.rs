@@ -57,9 +57,11 @@ fn build_candidate_paths(
         }
     }
 
-    // 2. App-bundled bin/ sidecar folder
+    // 2. App-bundled bin/ sidecar folder (including macOS .app/Contents/Resources/bin/)
     if let Some(dir) = sidecar_dir {
         candidates.push((dir.join("bin").join(&filename), "sidecar"));
+        #[cfg(target_os = "macos")]
+        candidates.push((dir.join("../Resources/bin").join(&filename), "sidecar"));
         candidates.push((dir.join(&filename), "sidecar"));
     }
 
@@ -177,15 +179,19 @@ mod tests {
         #[cfg(target_os = "macos")]
         {
             assert_eq!(
-                cands[3].0,
+                cands[2].0,
+                sidecar.join("../Resources/bin").join("ffmpeg")
+            );
+            assert_eq!(
+                cands[4].0,
                 PathBuf::from("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
             );
-            assert_eq!(cands[4].0, PathBuf::from("/opt/homebrew/bin/ffmpeg"));
+            assert_eq!(cands[5].0, PathBuf::from("/opt/homebrew/bin/ffmpeg"));
             assert_eq!(
-                cands[5].0,
+                cands[6].0,
                 PathBuf::from("/usr/local/opt/ffmpeg-full/bin/ffmpeg")
             );
-            assert_eq!(cands[6].0, PathBuf::from("/usr/local/bin/ffmpeg"));
+            assert_eq!(cands[7].0, PathBuf::from("/usr/local/bin/ffmpeg"));
         }
     }
 }

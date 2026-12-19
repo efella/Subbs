@@ -1,0 +1,29 @@
+Subbs — Third-Party Licenses & Notices
+======================================
+
+Subbs source code is licensed under the MIT License (see LICENSE).
+
+FFmpeg & FFprobe (Full / "ffmpeg-included" Release Archives Only)
+-----------------------------------------------------------------
+The Lite releases of Subbs do NOT bundle FFmpeg or FFprobe.
+
+The Full ("ffmpeg-included") release archives redistribute unmodified,
+standalone executables of `ffmpeg` and `ffprobe` (built with GPL components
+such as libx264 and libass for optional Burn-In subtitles) inside the `bin/`
+sidecar directory.
+
+Those bundled `ffmpeg` and `ffprobe` executables are licensed under the
+GNU General Public License v3.0 (GPL-3.0):
+  https://www.gnu.org/licenses/gpl-3.0.en.html
+
+Upstream FFmpeg source code:
+  - Official downloads: https://ffmpeg.org/download.html
+  - Source mirror:      https://github.com/FFmpeg/FFmpeg
+
+Prebuilt static binary providers used by GitHub Actions release builds:
+  - Windows x64:        https://www.gyan.dev/ffmpeg/builds/
+                        (installed via FedericoCarboni/setup-ffmpeg)
+  - macOS arm64 / x64:  https://ffmpeg.martin-riedl.de/
+
+Subbs invokes `ffmpeg` and `ffprobe` strictly as separate child processes
+via command-line arguments and does not link against FFmpeg libraries.

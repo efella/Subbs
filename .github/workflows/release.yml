@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   publish-tauri:
+    name: Lite (MIT) — ${{ matrix.platform }} ${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
@@ -50,7 +51,7 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build & attach release installers (draft)
+      - name: Build & attach Lite installers (draft)
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -60,8 +61,131 @@ jobs:
           releaseBody: |
             Draft release for **Subbs v__VERSION__** (Windows x64 + macOS Apple Silicon & Intel).
 
-            > Note: `ffmpeg` and `ffprobe` are **not** bundled (Subbs is MIT-licensed). Install them via `winget install Gyan.FFmpeg` (Windows) or `brew install ffmpeg` (macOS).
+            ### Choose Your Download
+            - **Full (`*_ffmpeg-included.*`, zero setup, ~120–160 MB):** Bundles standalone `ffmpeg` + `ffprobe` (with `libx264` & `libass` for Burn-In) under GPL-3.0 (`THIRD-PARTY-LICENSES.txt`).
+            - **Lite (standard installers, ~3–5 MB, MIT):** Uses your system `ffmpeg` (`winget install Gyan.FFmpeg` on Windows, `brew install ffmpeg-full` on macOS for Burn-In).
+
             > See the README for first-time unsigned app instructions (Windows SmartScreen / macOS Gatekeeper).
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+  publish-full:
+    name: Full (FFmpeg Bundled, GPL) — ${{ matrix.platform }} ${{ matrix.artifact_arch }}
+    needs: publish-tauri
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            target: ""
+            ffmpeg_arch: "win64"
+            artifact_arch: "x64"
+          - platform: macos-latest
+            target: "aarch64-apple-darwin"
+            ffmpeg_arch: "arm64"
+            artifact_arch: "aarch64"
+          - platform: macos-latest
+            target: "x86_64-apple-darwin"
+            ffmpeg_arch: "amd64"
+            artifact_arch: "x64"
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo registry & target
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Read app version
+        id: ver
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # --- Windows Full (Portable Zip with bin/ffmpeg.exe & bin/ffprobe.exe) ---
+      - name: Install FFmpeg (Windows GPL release)
+        if: runner.os == 'Windows'
+        uses: FedericoCarboni/setup-ffmpeg@v3
+        with:
+          ffmpeg-version: release
+
+      - name: Build Subbs executable (Windows)
+        if: runner.os == 'Windows'
+        run: npx tauri build --no-bundle
+
+      - name: Package & upload Windows Full archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          $stage = "Subbs-v$env:VERSION-windows-x64-full"
+          New-Item -ItemType Directory -Force -Path "$stage\bin" | Out-Null
+          Copy-Item "src-tauri\target\release\subbs.exe" "$stage\Subbs.exe" -Force
+          Copy-Item (Get-Command ffmpeg.exe).Source "$stage\bin\ffmpeg.exe" -Force
+          Copy-Item (Get-Command ffprobe.exe).Source "$stage\bin\ffprobe.exe" -Force
+          Copy-Item "LICENSE" "$stage\LICENSE" -Force
+          Copy-Item "THIRD-PARTY-LICENSES.txt" "$stage\THIRD-PARTY-LICENSES.txt" -Force
+          $zipName = "Subbs_$($env:VERSION)_x64_ffmpeg-included.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zipName -Force
+          gh release upload "v$env:VERSION" $zipName --clobber
+
+      # --- macOS Full (.dmg with Subbs.app/Contents/Resources/bin/{ffmpeg,ffprobe}) ---
+      - name: Build Subbs.app (macOS ${{ matrix.artifact_arch }})
+        if: runner.os == 'macOS'
+        run: npx tauri build --target ${{ matrix.target }} --bundles app
+
+      - name: Bundle static FFmpeg, sign, build DMG & upload (macOS ${{ matrix.artifact_arch }})
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          TARGET: ${{ matrix.target }}
+          FF_ARCH: ${{ matrix.ffmpeg_arch }}
+          ART_ARCH: ${{ matrix.artifact_arch }}
+        run: |
+          set -euo pipefail
+          APP_PATH="src-tauri/target/${TARGET}/release/bundle/macos/Subbs.app"
+          RES_DIR="${APP_PATH}/Contents/Resources"
+          BIN_DIR="${RES_DIR}/bin"
+          mkdir -p "${BIN_DIR}"
+
+          curl -fSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/${FF_ARCH}/snapshot/ffmpeg.zip" -o /tmp/ffmpeg.zip
+          curl -fSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/${FF_ARCH}/snapshot/ffprobe.zip" -o /tmp/ffprobe.zip
+          unzip -o /tmp/ffmpeg.zip -d "${BIN_DIR}"
+          unzip -o /tmp/ffprobe.zip -d "${BIN_DIR}"
+          chmod +x "${BIN_DIR}/ffmpeg" "${BIN_DIR}/ffprobe"
+
+          cp LICENSE "${RES_DIR}/LICENSE"
+          cp THIRD-PARTY-LICENSES.txt "${RES_DIR}/THIRD-PARTY-LICENSES.txt"
+
+          codesign --force --deep --sign - "${APP_PATH}"
+
+          STAGE="/tmp/subbs-dmg-${ART_ARCH}"
+          rm -rf "${STAGE}"
+          mkdir -p "${STAGE}"
+          cp -R "${APP_PATH}" "${STAGE}/Subbs.app"
+          ln -s /Applications "${STAGE}/Applications"
+
+          DMG_NAME="Subbs_${VERSION}_${ART_ARCH}_ffmpeg-included.dmg"
+          hdiutil create -volname "Subbs" -srcfolder "${STAGE}" -ov -format UDZO "${DMG_NAME}"
+          gh release upload "v${VERSION}" "${DMG_NAME}" --clobber
