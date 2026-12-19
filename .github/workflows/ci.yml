@@ -43,7 +43,9 @@ jobs:
         run: |
           if brew install ffmpeg-full; then
             for p in /opt/homebrew/opt/ffmpeg-full/bin /usr/local/opt/ffmpeg-full/bin; do
-              [ -d "$p" ] && echo "$p" >> "$GITHUB_PATH"
+              if [ -d "$p" ]; then
+                echo "$p" >> "$GITHUB_PATH"
+              fi
             done
           else
             brew install ffmpeg
