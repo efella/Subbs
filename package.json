@@ -2,6 +2,13 @@
   "name": "subbs",
   "private": true,
   "version": "0.2.0",
+  "description": "Fast, lightweight, lossless video track muxer powered by ffmpeg and ffprobe",
+  "license": "MIT",
+  "author": "Furkan Efe (efella)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/efella/Subbs.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

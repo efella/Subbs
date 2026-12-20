@@ -10,8 +10,87 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    name: Verify — ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & target
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Verify version consistency across manifests
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tauri = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const cargoToml = fs.readFileSync("src-tauri/Cargo.toml", "utf8");
+            const pkgSection = cargoToml.match(/\[package\][\s\S]*?(?=\r?\n\[|$)/);
+            const cargo = pkgSection && pkgSection[0].match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1];
+            console.log("Manifest versions:", { tauri, pkg, cargo });
+            if (!tauri || !pkg || !cargo || tauri !== pkg || tauri !== cargo) {
+              console.error("Version mismatch across package.json, src-tauri/tauri.conf.json, and src-tauri/Cargo.toml");
+              process.exit(1);
+            }
+          '
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            EXPECTED_TAG="v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+            if [ "${GITHUB_REF_NAME}" != "${EXPECTED_TAG}" ]; then
+              echo "Tag ${GITHUB_REF_NAME} does not match manifest version ${EXPECTED_TAG}" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Install FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        uses: FedericoCarboni/setup-ffmpeg@v3
+        with:
+          ffmpeg-version: release
+
+      - name: Install FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          if brew install ffmpeg-full; then
+            for p in /opt/homebrew/opt/ffmpeg-full/bin /usr/local/opt/ffmpeg-full/bin; do
+              if [ -d "$p" ]; then
+                echo "$p" >> "$GITHUB_PATH"
+              fi
+            done
+          else
+            brew install ffmpeg
+          fi
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run Rust core unit & real ffmpeg integration tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build frontend
+        run: npm run build
+
   publish-tauri:
     name: Lite (MIT) — ${{ matrix.platform }} ${{ matrix.target }}
+    needs: verify
     strategy:
       fail-fast: false
       matrix:
@@ -81,14 +160,23 @@ jobs:
             target: ""
             ffmpeg_arch: "win64"
             artifact_arch: "x64"
+            ffmpeg_release: ""
+            ffmpeg_sha256: ""
+            ffprobe_sha256: ""
           - platform: macos-latest
             target: "aarch64-apple-darwin"
             ffmpeg_arch: "arm64"
             artifact_arch: "aarch64"
+            ffmpeg_release: "1795207104_9.1"
+            ffmpeg_sha256: "1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1"
+            ffprobe_sha256: "6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd"
           - platform: macos-latest
             target: "x86_64-apple-darwin"
             ffmpeg_arch: "amd64"
             artifact_arch: "x64"
+            ffmpeg_release: "1795212433_9.1"
+            ffmpeg_sha256: "35b3d82cccc2c1d644d49d15f5e57eb913a08ef68f798042c90eecec62c51f1e"
+            ffprobe_sha256: "41ca7b7cba7992e33f1da3f1bf54db8ec103a4d387b1bfac3162062e8b1074ad"
 
     runs-on: ${{ matrix.platform }}
 
@@ -118,7 +206,7 @@ jobs:
       - name: Read app version
         id: ver
         shell: bash
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
 
       # --- Windows Full (Portable Zip with bin/ffmpeg.exe & bin/ffprobe.exe) ---
       - name: Install FFmpeg (Windows GPL release)
@@ -161,6 +249,9 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
           TARGET: ${{ matrix.target }}
           FF_ARCH: ${{ matrix.ffmpeg_arch }}
+          FF_RELEASE: ${{ matrix.ffmpeg_release }}
+          FFMPEG_SHA256: ${{ matrix.ffmpeg_sha256 }}
+          FFPROBE_SHA256: ${{ matrix.ffprobe_sha256 }}
           ART_ARCH: ${{ matrix.artifact_arch }}
         run: |
           set -euo pipefail
@@ -169,8 +260,11 @@ jobs:
           BIN_DIR="${RES_DIR}/bin"
           mkdir -p "${BIN_DIR}"
 
-          curl -fSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/${FF_ARCH}/snapshot/ffmpeg.zip" -o /tmp/ffmpeg.zip
-          curl -fSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/${FF_ARCH}/snapshot/ffprobe.zip" -o /tmp/ffprobe.zip
+          BASE_URL="https://ffmpeg.martin-riedl.de/download/macos/${FF_ARCH}/${FF_RELEASE}"
+          curl -fSL "${BASE_URL}/ffmpeg.zip" -o /tmp/ffmpeg.zip
+          curl -fSL "${BASE_URL}/ffprobe.zip" -o /tmp/ffprobe.zip
+          echo "${FFMPEG_SHA256}  /tmp/ffmpeg.zip" | shasum -a 256 -c -
+          echo "${FFPROBE_SHA256}  /tmp/ffprobe.zip" | shasum -a 256 -c -
           unzip -o /tmp/ffmpeg.zip -d "${BIN_DIR}"
           unzip -o /tmp/ffprobe.zip -d "${BIN_DIR}"
           chmod +x "${BIN_DIR}/ffmpeg" "${BIN_DIR}/ffprobe"

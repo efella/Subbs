@@ -2,9 +2,10 @@
 name = "subbs"
 version = "0.2.0"
 description = "Fast, lightweight, lossless video track muxer powered by ffmpeg and ffprobe"
-authors = ["Subbs Contributors"]
+authors = ["Furkan Efe (efella)"]
 edition = "2021"
 license = "MIT"
+repository = "https://github.com/efella/Subbs"
 
 [lib]
 name = "subbs_lib"

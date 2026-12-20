@@ -4,15 +4,40 @@ dist/
 dist-ssr/
 *.local
 
-# Rust / Tauri
+# Rust / Tauri / Build Artifacts
+target/
 src-tauri/target/
 src-tauri/gen/schemas/
+bin/
+obj/
+artifacts/
+Subbs-v*-full/
+*.dmg
+*.msi
+*.zip
 
 # OS / Editor
 .DS_Store
 Thumbs.db
+Desktop.ini
 *.log
+*.swp
+*.swo
+*~
 .env
 .env.*
 .vscode/
 .idea/
+
+# Temp & Sample Media Files
+*.subbs_tmp_*
+*.mp4
+*.m4v
+*.mkv
+*.mov
+*.webm
+*.srt
+*.ass
+*.ssa
+*.vtt
+*.sup
