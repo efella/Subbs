@@ -1,0 +1,55 @@
+name: Bug report
+description: Report a reproducible Subbs problem or accessibility barrier.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Subbs version and edition
+      description: For example, v0.2.0 Full or Lite.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: OS and architecture
+      multiple: false
+      options:
+        - Windows x64
+        - macOS Apple Silicon (arm64)
+        - macOS Intel (x64)
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Media and subtitle details
+      description: Include containers, codecs, subtitle formats and FFmpeg version if known. Examples include .mkv, .mp4, .ass and .srt. Enter N/A for unrelated UI bugs.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include track settings, output format and whether you used Save or Queue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove personal paths, private metadata and sensitive content.
+    validations:
+      required: false
